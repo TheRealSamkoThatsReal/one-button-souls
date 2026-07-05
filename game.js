@@ -10,10 +10,15 @@ const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 let W = 0, H = 0, DPR = 1;
 
+// The play field is locked to a portrait phone aspect. On anything wider than
+// MAX_AR it is letterboxed (centered column, black bars) so the layout — boss,
+// marks, HUD — always sits in the same mobile frame it was designed for.
+const MAX_AR = 0.60; // max width / height (portrait)
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2.5);
-  W = window.innerWidth;
-  H = window.innerHeight;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  W = vw; H = vh;
+  if (W / H > MAX_AR) W = Math.round(H * MAX_AR); // clamp to portrait on wide screens
   canvas.width = Math.floor(W * DPR);
   canvas.height = Math.floor(H * DPR);
   canvas.style.width = W + 'px';
@@ -24,49 +29,54 @@ window.addEventListener('resize', resize);
 resize();
 
 // ---------- Timing windows (ms) ----------
-const PERFECT_MS = 72;
-const GOOD_MS = 165;
-const WHIFF_LOCK = 300;   // after a mistap you can't parry briefly
+const PERFECT_MS = 58;    // tight — reward precise reads
+const GOOD_MS = 132;      // parry-or-bleed window
+const WHIFF_LOCK = 340;   // after a mistap you can't parry briefly
+const MIN_GAP = 200;      // floor between strikes so combos stay fair with one button
 
 // ---------- Boss roster ----------
 // travel = ms for the ring to close (smaller = faster/harder)
 // moves reference position patterns: center | alt | arc | scatter
+// move.speed < 1 makes that combo's rings close faster (fast jabs/flurries)
 const BOSSES = [
   {
     name: 'THE HOLLOW KNIGHT',
     sub: 'Ashen sentinel of the first gate',
-    hue: 28, accent: '#c9a23f', maxHp: 100,
-    travel: 1180, recover: 900, dmg: 16,
+    hue: 28, accent: '#c9a23f', maxHp: 115,
+    travel: 980, recover: 620, dmg: 18,
     moves: [
-      { count: 2, gap: 620, pattern: 'alt' },
-      { count: 3, gap: 540, pattern: 'arc' },
-      { count: 1, gap: 0, pattern: 'center' },
+      { count: 2, gap: 480, pattern: 'alt' },
+      { count: 3, gap: 420, pattern: 'arc' },
+      { count: 2, gap: 300, pattern: 'center', speed: 0.66 }, // quick double
+      { count: 4, gap: 380, pattern: 'scatter' },
     ],
     silhouette: 'knight',
   },
   {
     name: 'CINDER WIDOW',
     sub: 'She who dances in the pyre',
-    hue: 8, accent: '#d84a2b', maxHp: 135,
-    travel: 980, recover: 760, dmg: 19,
+    hue: 8, accent: '#d84a2b', maxHp: 160,
+    travel: 840, recover: 500, dmg: 21,
     moves: [
-      { count: 3, gap: 430, pattern: 'alt' },
-      { count: 4, gap: 400, pattern: 'scatter' },
-      { count: 2, gap: 360, pattern: 'center' },
-      { count: 5, gap: 340, pattern: 'arc' },
+      { count: 3, gap: 360, pattern: 'alt' },
+      { count: 4, gap: 340, pattern: 'scatter' },
+      { count: 3, gap: 250, pattern: 'center', speed: 0.6 }, // flurry
+      { count: 5, gap: 320, pattern: 'arc' },
+      { count: 4, gap: 240, pattern: 'alt', speed: 0.7 },
     ],
     silhouette: 'widow',
   },
   {
     name: 'THE DROWNED GOD',
     sub: 'Old sovereign of the tideless deep',
-    hue: 190, accent: '#3fc9c0', maxHp: 175,
-    travel: 830, recover: 640, dmg: 22,
+    hue: 190, accent: '#3fc9c0', maxHp: 210,
+    travel: 720, recover: 440, dmg: 24,
     moves: [
-      { count: 4, gap: 330, pattern: 'scatter' },
-      { count: 6, gap: 300, pattern: 'arc' },
-      { count: 3, gap: 270, pattern: 'alt' },
-      { count: 7, gap: 250, pattern: 'scatter' },
+      { count: 4, gap: 280, pattern: 'scatter' },
+      { count: 6, gap: 270, pattern: 'arc' },
+      { count: 4, gap: 220, pattern: 'alt', speed: 0.58 }, // brutal fast
+      { count: 8, gap: 240, pattern: 'scatter' },
+      { count: 5, gap: 210, pattern: 'center', speed: 0.66 },
     ],
     silhouette: 'god',
   },
@@ -171,10 +181,10 @@ function startBoss(i) {
   }, 2500);
 }
 
-// difficulty multipliers by phase (0,1,2)
-function phaseTravelMul() { return [1, 0.86, 0.74][S.phase]; }
-function phaseGapMul() { return [1, 0.88, 0.78][S.phase]; }
-function phaseRecoverMul() { return [1, 0.82, 0.7][S.phase]; }
+// difficulty multipliers by phase (0,1,2) — later phases hit noticeably faster
+function phaseTravelMul() { return [1, 0.82, 0.66][S.phase]; }
+function phaseGapMul() { return [1, 0.84, 0.72][S.phase]; }
+function phaseRecoverMul() { return [1, 0.78, 0.62][S.phase]; }
 
 // pick a spawn position for the visual mark
 function markPos(pattern, idx, total) {
@@ -203,9 +213,9 @@ function markPos(pattern, idx, total) {
 // schedule a whole combo of threats
 function scheduleMove(move) {
   const b = S.boss;
-  const travel = b.travel * phaseTravelMul();
-  const gap = move.gap * phaseGapMul();
-  let t = S.time + 260; // windup lead
+  const travel = b.travel * phaseTravelMul() * (move.speed || 1);
+  const gap = Math.max(MIN_GAP, move.gap * phaseGapMul());
+  let t = S.time + 240; // windup lead
   for (let i = 0; i < move.count; i++) {
     const pos = markPos(move.pattern, i, move.count);
     S.moveQueue.push({
@@ -282,10 +292,10 @@ function onTap() {
 function resolveParry(th, perfect) {
   th.state = 'parried';
   S.combo++;
-  const gain = perfect ? 20 : 9;
+  const gain = perfect ? 15 : 5;
   S.poise = clamp(S.poise + gain, 0, S.poiseMax);
   // perfect parries chip health directly
-  const chip = perfect ? S.bhpMax * 0.012 : 0;
+  const chip = perfect ? S.bhpMax * 0.009 : 0;
   S.bhp = clamp(S.bhp - chip, 0, S.bhpMax);
 
   spark(th.x, th.y, perfect ? '#fff' : S.boss.accent, perfect ? 20 : 10, perfect ? 220 : 140);
@@ -301,7 +311,7 @@ function resolveParry(th, perfect) {
 function threatHitsPlayer(th) {
   th.state = 'missed';
   S.combo = 0;
-  const dmg = S.boss.dmg * (1 + S.phase * 0.12);
+  const dmg = S.boss.dmg * (1 + S.phase * 0.18);
   S.php = clamp(S.php - dmg, 0, S.phpMax);
   S.playerHitFx = 0.35;
   flash('#a01f1f', 0.4);
@@ -326,7 +336,7 @@ function enterStagger() {
   show('tapHint');
 }
 function doRiposte() {
-  const dmg = S.bhpMax * 0.24;
+  const dmg = S.bhpMax * 0.19;
   S.bhp = clamp(S.bhp - dmg, 0, S.bhpMax);
   S.bossHitFx = 0.5;
   shake(20);
@@ -416,8 +426,8 @@ function update(dt) {
   S.vignettePulse = Math.max(0, S.vignettePulse - dt * 1.6);
 
   if (S.scene === 'fight') {
-    // poise slowly bleeds so you must keep pressure
-    S.poise = Math.max(0, S.poise - dt * 4);
+    // poise bleeds so you must keep relentless pressure to reach a riposte
+    S.poise = Math.max(0, S.poise - dt * 7);
     bossThink();
     pumpQueue();
     // resolve threats that passed their window
@@ -552,6 +562,7 @@ function drawThreats() {
     if (th.state === 'missed') continue;
 
     const p = clamp((S.time - th.spawnAt) / th.travel, 0, 1.6);
+    const perfectNow = Math.abs(S.time - th.strikeAt) <= PERFECT_MS;
     const innerR = 26;
     // outer ring closes from far to inner; ease-in for tension
     const eased = p * p;
@@ -584,7 +595,7 @@ function drawThreats() {
     // closing outer ring
     ctx.globalAlpha = clamp(1.1 - Math.abs(1 - p), 0.15, 1);
     ctx.lineWidth = 3 + near * 2;
-    ctx.strokeStyle = p >= 0.985 && p <= 1.03 ? '#fff' : col;
+    ctx.strokeStyle = perfectNow ? '#fff' : col;
     ctx.beginPath();
     const seg = 4, rot = th.seed + S.time / 600;
     for (let i = 0; i < seg; i++) {
@@ -721,7 +732,8 @@ function tapHandler(e) {
   if (e.cancelable) e.preventDefault();
   onTap();
 }
-canvas.addEventListener('pointerdown', tapHandler, { passive: false });
+// listen on the whole window so taps anywhere (incl. letterbox bars) count
+window.addEventListener('pointerdown', tapHandler, { passive: false });
 // keyboard for desktop play
 window.addEventListener('keydown', e => {
   if (e.repeat) return;

@@ -1,5 +1,5 @@
 // One Button Souls — offline service worker
-const CACHE = 'obs-v1';
+const CACHE = 'obs-v2';
 const ASSETS = [
   './',
   './index.html',
