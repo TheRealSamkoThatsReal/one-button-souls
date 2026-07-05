@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a0d" />
+  <meta name="description" content="A one-button soulslike. Tap to parry. Break the boss. Die. Try again." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+  <title>One Button Souls</title>
+</head>
+<body>
+  <div id="game">
+    <canvas id="c"></canvas>
+
+    <!-- Title screen -->
+    <div id="title" class="overlay">
+      <div class="title-inner">
+        <h1>ONE&nbsp;BUTTON<span>SOULS</span></h1>
+        <p class="tagline">Tap to parry. Break them. Or perish.</p>
+        <button id="startBtn" class="bigbtn">ENTER THE ARENA</button>
+        <div class="howto">
+          <p><b>ONE RULE:</b> tap anywhere.</p>
+          <p>When a ring closes onto a mark, <b>tap</b> to parry the blow.</p>
+          <p><b>Perfect</b> parries shatter poise. Fill the poise bar to <b>riposte</b> for massive damage.</p>
+          <p>Mistime it and you bleed. Spamming leaves you open.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Boss intro banner -->
+    <div id="intro" class="overlay hidden">
+      <div class="intro-inner">
+        <div class="intro-sub" id="introSub">A challenger approaches</div>
+        <div class="intro-name" id="introName">THE HOLLOW KNIGHT</div>
+      </div>
+    </div>
+
+    <!-- Death screen -->
+    <div id="death" class="overlay hidden">
+      <div class="death-inner">
+        <div class="died">YOU DIED</div>
+        <button id="retryBtn" class="bigbtn ghost">TRY AGAIN</button>
+      </div>
+    </div>
+
+    <!-- Victory screen -->
+    <div id="win" class="overlay hidden">
+      <div class="win-inner">
+        <div class="win-msg" id="winMsg">VICTORY</div>
+        <div class="win-sub" id="winSub">The bell tolls on.</div>
+        <button id="nextBtn" class="bigbtn">CONTINUE</button>
+      </div>
+    </div>
+
+    <!-- Tap hint -->
+    <div id="tapHint" class="hidden">TAP</div>
+  </div>
+
+  <script src="game.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+    }
+  </script>
+</body>
+</html>

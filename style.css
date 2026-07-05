@@ -1,0 +1,63 @@
+:root{
+  --bg:#0a0a0d;
+  --ink:#e9e3d6;
+  --dim:#8a8474;
+  --gold:#c9a23f;
+  --blood:#a01f1f;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;overflow:hidden;overscroll-behavior:none;
+  font-family:"Georgia","Times New Roman",serif;color:var(--ink);
+  user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#game{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000}
+canvas{display:block;touch-action:none}
+
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;z-index:10;padding:24px;
+  background:radial-gradient(ellipse at center, rgba(8,8,11,.72), rgba(0,0,0,.94));
+  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+  transition:opacity .45s ease}
+.overlay.hidden{opacity:0;pointer-events:none}
+
+/* Title */
+.title-inner{max-width:520px;animation:rise .8s ease both}
+h1{font-size:min(15vw,64px);line-height:.92;letter-spacing:.06em;font-weight:400;
+  text-shadow:0 0 24px rgba(201,162,63,.25)}
+h1 span{display:block;color:var(--gold);letter-spacing:.22em;font-size:.62em;margin-top:.15em}
+.tagline{color:var(--dim);font-style:italic;margin:18px 0 26px;font-size:min(4.6vw,18px)}
+.howto{margin-top:30px;color:var(--dim);font-size:min(3.6vw,14px);line-height:1.7;
+  border-top:1px solid rgba(201,162,63,.18);padding-top:18px}
+.howto b{color:var(--ink);font-weight:400}
+
+.bigbtn{font-family:inherit;font-size:min(4.6vw,18px);letter-spacing:.2em;
+  color:var(--bg);background:var(--gold);border:none;padding:16px 34px;cursor:pointer;
+  border-radius:2px;box-shadow:0 0 30px rgba(201,162,63,.35);transition:transform .12s, box-shadow .2s}
+.bigbtn:active{transform:scale(.96)}
+.bigbtn.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold);box-shadow:none}
+
+/* Boss intro */
+.intro-inner{animation:introfade 2.6s ease both}
+.intro-sub{color:var(--dim);font-style:italic;letter-spacing:.3em;font-size:min(3.8vw,15px);
+  text-transform:uppercase;margin-bottom:14px}
+.intro-name{font-size:min(9vw,44px);letter-spacing:.14em;color:var(--ink);
+  text-shadow:0 0 30px rgba(160,31,31,.4);border-top:1px solid rgba(233,227,214,.25);
+  border-bottom:1px solid rgba(233,227,214,.25);padding:14px 22px}
+
+/* Death */
+.death-inner{animation:rise 1s ease both}
+.died{font-size:min(13vw,72px);letter-spacing:.16em;color:var(--blood);
+  text-shadow:0 0 40px rgba(160,31,31,.55);margin-bottom:40px;font-weight:400}
+.win-inner{animation:rise 1s ease both}
+.win-msg{font-size:min(12vw,64px);letter-spacing:.18em;color:var(--gold);
+  text-shadow:0 0 40px rgba(201,162,63,.5);margin-bottom:8px}
+.win-sub{color:var(--dim);font-style:italic;margin-bottom:38px;font-size:min(4.2vw,17px)}
+
+#tapHint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);
+  color:var(--gold);letter-spacing:.5em;font-size:min(6vw,26px);z-index:6;
+  animation:pulse 1s ease-in-out infinite;pointer-events:none;
+  text-shadow:0 0 20px rgba(201,162,63,.6)}
+#tapHint.hidden{display:none}
+
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:.35;transform:translateX(-50%) scale(.94)}50%{opacity:1;transform:translateX(-50%) scale(1.06)}}
+@keyframes introfade{0%{opacity:0;transform:scale(1.06)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
